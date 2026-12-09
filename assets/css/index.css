@@ -72,7 +72,7 @@
     color: var(--text);
   }
 
-  :root:not([data-theme="light"]) .sns-guide-item {
+  :root:not([data-theme="light"]) .sns-guide-item:not(.over-limit) {
     background: var(--surface2);
     border-color: var(--border);
     color: var(--text);
@@ -165,7 +165,7 @@
   color: var(--text);
 }
 
-:root[data-theme="dark"] .sns-guide-item {
+:root[data-theme="dark"] .sns-guide-item:not(.over-limit) {
   background: var(--surface2);
   border-color: var(--border);
   color: var(--text);
