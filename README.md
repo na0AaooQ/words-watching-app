@@ -100,14 +100,13 @@ SNS投稿前の炎上防止・文章リスク確認ツール「ことばみま�
 
 <img width="1089" height="774" alt="manual-step5" src="https://github.com/user-attachments/assets/c699e659-033d-485e-a341-dd953168e017" />
 
-- X（旧Twitter）、Facebook、Instagram、TikTok、Threads、LINEを開くボタンを設置しています。
-- 確認もしくは修正した文章について、各SNSへ投稿する場合、各SNSを開くボタンをクリックすると、各SNS画面を表示できます。
+- 確認もしくは修正した文章を投稿する場合、対応SNSを選び、「開く」ボタンから各サービスへ移動できます。
 - 各SNS画面を表示するだけで、文章は自動的に投稿しないようにしています。
 - 最終的にSNSへ文章を投稿するかどうかは、ご利用者さまの意思やご判断を尊重したいので、SNS画面の表示のみとしています。
 
 <img width="998" height="774" alt="manual-step4" src="https://github.com/user-attachments/assets/06cf9e12-3eda-4d47-9e1c-d088fc127933" />
 
-- 例えば、[X を開く]ボタンをクリックすると、Xの画面が表示されます。
+- 例えば、Xを選んで「開く」ボタンをクリックすると、Xの画面が表示されます。
 - Xの画面が表示されるので、確認もしくは修正した文章を記載して、Xへ文章を投稿できます。
 
 <img width="630" height="357" alt="manual-step5" src="https://github.com/user-attachments/assets/e475c400-5364-4da4-a873-3c09ab2dedae" />
