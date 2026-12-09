@@ -1580,8 +1580,8 @@ describe('追加SNSの静的HTML仕様', () => {
   });
 
   test('日英トップに4サービスの説明と正しいURLがある', () => {
-    expect(jaIndex).toContain('pixiv、note、ガールズちゃんねる、好き嫌い.comは、「開く」ボタンから各サービスのトップページを表示します。');
-    expect(enIndex).toContain("For pixiv, note, Girls Channel, and 好き嫌い.com, the Open button opens each service's top page.");
+    expect(jaIndex).toContain('pixiv、note、ガールズちゃんねる、好き嫌い.com、Blueskyは、「開く」ボタンから各サービスのトップページを表示します。');
+    expect(enIndex).toContain("For pixiv, note, Girls Channel, 好き嫌い.com, and Bluesky, the Open button opens each service's top page.");
 
     for (const url of [
       'https://www.pixiv.net/',
@@ -1625,10 +1625,12 @@ describe('追加SNSの静的HTML仕様', () => {
   });
 
   test('日英マニュアルに追加サービス・未確認の説明がある', () => {
-    expect(jaManual).toContain('pixiv、note、ガールズちゃんねる、好き嫌い.comは、「開く」ボタンから各サービスのトップページを表示します。');
+    expect(jaManual).toContain('pixiv、note、ガールズちゃんねる、好き嫌い.com、Blueskyは、「開く」ボタンから各サービスのトップページを表示します。');
+    expect(jaManual).toContain('<li>好き嫌い.com</li>\n          <li>Bluesky</li>');
+    expect(enManual).toContain('Girls Channel, 好き嫌い.com, and Bluesky.</li>');
     expect(jaManual).toContain('pixivの140字、noteの500字はコメントの文字数上限の目安です。');
     expect(jaManual).toContain('「未確認」と表示し、文字数超過の判定は行いません。');
-    expect(enManual).toContain("For pixiv, note, Girls Channel, and 好き嫌い.com, the Open button opens each service's top page.");
+    expect(enManual).toContain("For pixiv, note, Girls Channel, 好き嫌い.com, and Bluesky, the Open button opens each service's top page.");
     expect(enManual).toContain('The 140-character limit for pixiv and the 500-character limit for note refer to comments.');
     expect(enManual).toContain('the comment limit is shown as “not confirmed,”');
     expect(enManual).not.toContain('Suki-Kira');
@@ -2039,5 +2041,86 @@ describe('checkText()', () => {
 
     resolveRequest({ ok: true, json: async () => ({ risk: 'low', summary: 'ok', reasons: [], suggestions: [] }) });
     await checkPromise;
+  });
+});
+
+
+// Bluesky checks use the actual page's inline functions, not the legacy copies above.
+describe.each([
+  ['index.html', 'Bluesky 300字', 'ガールズちゃんねる', 'LINE（※アプリ必要）', 'Linkedin'],
+  ['en/index.html', 'Bluesky 300 chars', 'Girls Channel', 'LINE', 'LinkedIn']
+])('Bluesky: %s', (page, label, girlsName, lineName, linkedinName) => {
+  let app;
+  let input;
+  let guide;
+  let openSpy;
+
+  beforeEach(() => {
+    const html = readFileSync(page, 'utf8');
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    document.body.innerHTML = parsed.body.innerHTML;
+    const scripts = Array.from(parsed.querySelectorAll('script:not([src])'));
+    const script = scripts.find(element => element.textContent.includes('function onTextInput()'));
+    expect(script).toBeDefined();
+    app = new Function('window', 'document', 'localStorage', script.textContent + '\nreturn { onTextInput, renderResult, openSns };')(window, document, localStorage);
+    input = document.getElementById('input-text');
+    guide = document.getElementById('sns-guide');
+    openSpy = jest.spyOn(window, 'open').mockImplementation(() => null);
+  });
+
+  afterEach(() => openSpy.mockRestore());
+
+  test('実ページのガイド、上限、UTF-16境界値と復帰', () => {
+    const items = Array.from(guide.querySelectorAll('.sns-guide-item'));
+    expect(items.at(-1).id).toBe('guide-bluesky');
+    expect(items.at(-1).textContent).toBe(label);
+    expect(items.at(-2).id).toBe('guide-suki-kira');
+    expect(input.getAttribute('oninput')).toBe('onTextInput()');
+    expect(input.maxLength).toBe(50000);
+    const blue = items.at(-1);
+    for (const [value, over] of [['あ'.repeat(299), false], ['あ'.repeat(300), false], ['あ'.repeat(301), true], ['あ'.repeat(300), false], ['😊'.repeat(150), false], ['😊'.repeat(151), true]]) {
+      input.value = value;
+      app.onTextInput();
+      expect(guide.style.display).toBe('flex');
+      expect(blue.classList.contains('over-limit')).toBe(over);
+      expect(document.getElementById('char-count').textContent).toBe(value.length + ' / 50000');
+      expect(document.getElementById('submit-btn').disabled).toBe(false);
+    }
+    expect(document.getElementById('guide-x').classList.contains('over-limit')).toBe(true);
+    expect(document.getElementById('guide-girls-channel').classList.contains('over-limit')).toBe(false);
+    expect(document.getElementById('guide-suki-kira').classList.contains('over-limit')).toBe(false);
+    input.value = '';
+    app.onTextInput();
+    expect(guide.style.display).toBe('none');
+  });
+
+  test('実ページの選択肢と明示操作による固定URLの遷移', () => {
+    input.value = '入力サンプル';
+    app.renderResult({ risk: 'low', summary: '結果サンプル', reasons: [], suggestions: [] });
+    const result = document.getElementById('result-area');
+    const select = result.querySelector('#sns-select');
+    const options = Array.from(select.options);
+    expect(options.map(option => option.textContent.trim())).toEqual([
+      page === 'index.html' ? '── SNSを選ぶ ──' : '-- Choose a service --',
+      page === 'index.html' ? '𝕏（Twitter）' : 'X', 'Threads', 'Instagram', 'Facebook', 'TikTok', lineName,
+      linkedinName, 'YouTube', 'pixiv', 'note', girlsName, '好き嫌い.com', 'Bluesky'
+    ]);
+    expect(options.slice(1).map(option => option.value)).toEqual([
+      'https://x.com/intent/tweet', 'https://www.threads.com/', 'https://www.instagram.com/',
+      'https://www.facebook.com/sharer/sharer.php', 'https://www.tiktok.com/', 'https://line.me/R/nv/chat',
+      'https://www.linkedin.com/', 'https://www.youtube.com/', 'https://www.pixiv.net/',
+      'https://note.com/', 'https://girlschannel.net/', 'https://suki-kira.com/', 'https://bsky.app/'
+    ]);
+    const button = result.querySelector('.btn-sns-open');
+    expect(button.getAttribute('onclick')).toBe('openSns()');
+    select.value = 'https://bsky.app/';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(openSpy).not.toHaveBeenCalled();
+    const resultBefore = result.innerHTML;
+    app.openSns();
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    expect(openSpy).toHaveBeenCalledWith('https://bsky.app/', '_blank', 'noopener');
+    expect(input.value).toBe('入力サンプル');
+    expect(result.innerHTML).toBe(resultBefore);
   });
 });
