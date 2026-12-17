@@ -225,6 +225,23 @@ words-watching-app/
 
 ---
 
+## 開発用依存関係の管理
+
+npm依存関係は主にテストと静的解析に使用します。検証済みの依存関係を再現するには、リポジトリ直下で `npm ci --include=dev --ignore-scripts` を実行します。意図的に更新する場合は、通常の依存関係更新を優先し、生成されたロックファイルの差分とテスト結果を確認します。
+
+Dependabot [#39](https://github.com/na0AaooQ/words-watching-app/security/dependabot/39)、[#42](https://github.com/na0AaooQ/words-watching-app/security/dependabot/42)、[#43](https://github.com/na0AaooQ/words-watching-app/security/dependabot/43) への暫定対応として、通常の依存関係解決で修正版に届かなかったJest系と `test-exclude` の対象経路に限り、`overrides` で `glob` 15.0.5と修正版の `minimatch` を適用しています。Jestなどの上位パッケージを更新するとバージョン付きの指定が適用対象から外れることがあるため、更新後に経路を確認してください。
+
+```sh
+npm ls glob minimatch --all
+npm explain glob
+npm explain minimatch
+npm audit --package-lock-only --include=dev
+```
+
+実際に解決されたバージョンを、監査結果と公開アドバイザリの影響範囲に照らして確認します。配布物に依存コードが内包される場合は、ロックファイルに載る外部依存の版に加え、配布物の内包版も確認してください。
+
+上流の正式リリースで通常の依存関係解決から修正版に到達できる経路は、個別に `overrides` の撤去を検討できます。撤去前に、内包コードを含む脆弱性の再発・新規導入、クリーンインストール、既存テスト、カバレッジとファイル除外の互換性を確認してください。 [Jestの上流PR](https://github.com/jestjs/jest/pull/16537)
+
 ## ユニットテスト実行方法
 
 本リポジトリ内のindex.html(と内含しているjavascript)の単体テスト(ユニットテスト)を実行する場合、以下の手順でテストします。  
@@ -240,16 +257,16 @@ words-watching-app/
 
 [Node.js公式 Node.js®をダウンロードする](https://nodejs.org/ja/download)
 
-**(※) なお、Node.jsはv24 LTS版でもテストは動作します。**  
+以下は動作確認に使用したバージョンです。
 
 ```
 % node -v
-v25.6.1
+v24.22.3
 ```
 
 ```
 % npm -v
-11.9.0
+11.19.1
 % 
 ```
 
@@ -271,21 +288,21 @@ v25.6.1
 以下のコマンドを実行し、依存関係を一括インストールします。  
 
 ```
-% npm install
+% npm ci --include=dev --ignore-scripts
 %
 ```
 
 Jest と ESLint がインストールされたことを確認する場合は、以下のように実行します。
 
 ```
-% npx jest --version
-30.3.0
+% ./node_modules/.bin/jest --version
+30.5.2
 %
 ```
 
 ```
-% npx eslint --version
-v10.2.0
+% ./node_modules/.bin/eslint --version
+v10.17.0
 %
 ```
 
@@ -430,7 +447,7 @@ ESLint の設定は `eslint.config.cjs` に定義しています。
 
 ### ESLint 利用準備
 
-ESLint 実行前に、前述の「ユニットテスト実行方法」の手順 (1) から (4) までを実施し、`npm install` で依存関係をインストールしてください。  
+ESLint 実行前に、前述の「ユニットテスト実行方法」の手順 (1) から (4) までを実施し、`npm ci --include=dev --ignore-scripts` で依存関係をインストールしてください。
 
 ### ESLint による静的解析の実行
 
