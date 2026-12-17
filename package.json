@@ -15,5 +15,20 @@
     "lint": "eslint . --ext .js,.html",
     "lint:fix": "eslint . --ext .js,.html --fix",
     "test": "jest && python3 -m unittest discover -s tests"
+  },
+  "overrides": {
+    "jest-config@30.5.2": {
+      "glob": "15.0.5"
+    },
+    "jest-runtime@30.5.2": {
+      "glob": "15.0.5"
+    },
+    "@jest/reporters@30.5.2": {
+      "glob": "15.0.5"
+    },
+    "test-exclude@7.0.2": {
+      "glob": "15.0.5",
+      "minimatch": "^11.0.13"
+    }
   }
 }
